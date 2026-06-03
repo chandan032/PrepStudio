@@ -1,0 +1,6 @@
+{
+  "name": "InterviewPrep Tracker Lite Deploy",
+  "description": "A comprehensive tool to track coding interview progress with a question bank, categorization, and an integrated Monaco IDE workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

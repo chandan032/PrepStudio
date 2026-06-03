@@ -1,0 +1,70 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: interviewprep-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: interviewprep
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend-java
+      dockerfile: Dockerfile
+    container_name: interviewprep-backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: interviewprep
+      MYSQL_USER: root
+      MYSQL_PASSWORD: rootpassword
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      RAPIDAPI_KEY: ${RAPIDAPI_KEY:-}
+      RAPIDAPI_HOST: ${RAPIDAPI_HOST:-judge0-ce.p.rapidapi.com}
+      CODE_ENGINE: ${CODE_ENGINE:-judge0}
+      PISTON_URL: ${PISTON_URL:-http://piston:2000}
+      ENABLE_DEV_LOGIN: ${ENABLE_DEV_LOGIN:-true}
+      DEV_USER_ID: ${DEV_USER_ID:-dev-user-123}
+      DEV_USER_EMAIL: ${DEV_USER_EMAIL:-dev@example.com}
+      DEV_USER_NAME: ${DEV_USER_NAME:-Developer Mode}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: interviewprep-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  executor:
+    build:
+      context: ./code-executor
+      dockerfile: Dockerfile
+    container_name: interviewprep-executor
+    restart: unless-stopped
+    ports:
+      - "2000:2000"
+
+volumes:
+  mysql_data:

@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "Sheet": {
+      "title": "Sheet",
+      "description": "A custom question bank created by a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "description": "Name of the sheet" },
+        "userId": { "type": "string", "description": "The creator's UID" },
+        "description": { "type": "string" },
+        "questionIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "userId", "createdAt"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "A question stored by the user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "url": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "status": { "type": "string", "enum": ["PENDING", "ATTEMPTED", "SOLVED", "NEEDS_REVIEW"] },
+        "topicIds": { "type": "array", "items": { "type": "string" } },
+        "companies": { "type": "array", "items": { "type": "string" } },
+        "sheetId": { "type": "string" },
+        "testCases": {
+          "type": "array",
+          "items": {
+             "type": "object",
+             "properties": {
+               "input": { "type": "string" },
+               "expected": { "type": "string" }
+             }
+          }
+        },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "difficulty", "status", "userId", "topicIds", "companies", "createdAt", "updatedAt"]
+    },
+    "Solution": {
+      "title": "Solution",
+      "description": "A user's solution to a question",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "questionId": { "type": "string" },
+        "code": { "type": "string" },
+        "language": { "type": "string" },
+        "notes": { "type": "string" },
+        "timeComplexity": { "type": "string" },
+        "spaceComplexity": { "type": "string" },
+        "attachments": { "type": "array" },
+        "drawing": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "questionId", "code", "language", "userId", "createdAt", "updatedAt"]
+    },
+    "SystemDesignNote": {
+      "title": "System Design Note",
+      "description": "A system design note stored by the user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "topic": { "type": "string" },
+        "content": { "type": "string" },
+        "userId": { "type": "string" },
+        "attachments": { "type": "array" },
+        "drawing": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "topic", "content", "userId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sheets/{sheetId}": {
+      "schema": "Sheet",
+      "description": "Stores user custom sheets"
+    },
+    "/users/{userId}/questions/{questionId}": {
+       "schema": "Question",
+       "description": "Stores questions added by the user"
+    },
+    "/users/{userId}/solutions/{solutionId}": {
+       "schema": "Solution",
+       "description": "Stores user solutions"
+    },
+    "/users/{userId}/systemDesignNotes/{noteId}": {
+       "schema": "SystemDesignNote",
+       "description": "Stores user system design notes"
+    }
+  }
+}
+

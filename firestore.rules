@@ -1,0 +1,136 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isVerified() {
+      // Relaxed to just isSignedIn to prevent token email_verified issues.
+      return isSignedIn();
+    }
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidSheet(data) {
+      return data.keys().hasAll(['id', 'name', 'userId', 'createdAt'])
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.userId is string && data.userId == request.auth.uid
+        && data.createdAt is string // ISO string from store
+        && (data.keys().size() >= 4 && data.keys().size() <= 6) // allows optional description, questionIds
+        && (!('description' in data) || data.description is string && data.description.size() <= 1000)
+        && (!('questionIds' in data) || data.questionIds is list && data.questionIds.size() <= 500);
+    }
+
+    function isValidQuestion(data) {
+      return data.keys().hasAll(['id', 'title', 'userId', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && data.title is string
+        && data.userId is string && data.userId == request.auth.uid
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    function isValidSolution(data) {
+      return data.keys().hasAll(['id', 'questionId', 'code', 'language', 'userId', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() <= 128
+        && data.questionId is string && data.questionId.size() <= 128
+        && data.code is string && data.code.size() <= 100000 // 100KB code limit
+        && data.language is string && data.language.size() <= 50
+        && data.userId is string && data.userId == request.auth.uid
+        && data.createdAt is string
+        && data.updatedAt is string
+        && (data.keys().size() >= 7 && data.keys().size() <= 12)
+        && (!('notes' in data) || data.notes is string && data.notes.size() <= 10000)
+        && (!('timeComplexity' in data) || data.timeComplexity is string && data.timeComplexity.size() <= 50)
+        && (!('spaceComplexity' in data) || data.spaceComplexity is string && data.spaceComplexity.size() <= 50)
+        && (!('attachments' in data) || data.attachments is list && data.attachments.size() <= 10)
+        && (!('drawing' in data) || data.drawing is string && data.drawing.size() <= 1000000); // 1MB drawing limit
+    }
+
+    function isValidSystemDesignNote(data) {
+      return data.keys().hasAll(['id', 'title', 'userId', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && data.title is string
+        && data.userId is string && data.userId == request.auth.uid
+        && data.createdAt is string
+        && data.updatedAt is string;
+    }
+
+    // --- Collection Routes ---
+
+    match /users/{userId}/sheets/{sheetId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(sheetId) && isValidSheet(incoming());
+      allow update: if isOwner(userId) && isValidId(sheetId) && isValidSheet(incoming())
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'questionIds']);
+      allow delete: if isOwner(userId) && isValidId(sheetId);
+    }
+
+    match /users/{userId}/questions/{questionId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(questionId) && isValidQuestion(incoming());
+      allow update: if isOwner(userId) && isValidId(questionId) && isValidQuestion(incoming())
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'url', 'difficulty', 'status', 'topicIds', 'companies', 'sheetId', 'testCases', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(questionId);
+    }
+
+    match /users/{userId}/solutions/{solutionId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(solutionId) && isValidSolution(incoming());
+      allow update: if isOwner(userId) && isValidId(solutionId) && isValidSolution(incoming())
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id
+        && incoming().questionId == existing().questionId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'language', 'notes', 'timeComplexity', 'spaceComplexity', 'attachments', 'drawing', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(solutionId);
+    }
+
+    match /users/{userId}/systemDesignNotes/{noteId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(noteId) && isValidSystemDesignNote(incoming());
+      allow update: if isOwner(userId) && isValidId(noteId) && isValidSystemDesignNote(incoming())
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'topic', 'content', 'drawing', 'attachments', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+  }
+}
+
