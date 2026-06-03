@@ -6,3 +6,12 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Java/Maven build outputs
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+.mvn/wrapper/maven-wrapper.jar
