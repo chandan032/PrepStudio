@@ -15,3 +15,6 @@ target/
 *.ear
 *.zip
 .mvn/wrapper/maven-wrapper.jar
+
+# Firebase configuration
+firebase-applet-config.json
