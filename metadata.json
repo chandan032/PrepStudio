@@ -1,5 +1,5 @@
 {
-  "name": "InterviewPrep Tracker Lite Deploy",
+  "name": "PrepStudio",
   "description": "A comprehensive tool to track coding interview progress with a question bank, categorization, and an integrated Monaco IDE workspace.",
   "requestFramePermissions": [],
   "majorCapabilities": []
